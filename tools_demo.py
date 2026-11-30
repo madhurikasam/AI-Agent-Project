@@ -16,8 +16,10 @@ JOBS = [
 def search_jobs(skill):
     return [j for j in JOBS if skill.lower() in j["skills"]]
 
+def get_job_details(company):
+    return [j for j in JOBS if j["company"].lower() == company.lower()]
 
-FUNCTIONS = {"search_jobs": search_jobs}
+FUNCTIONS = {"search_jobs": search_jobs, "get_job_details": get_job_details}
 
 TOOLS = [
     {
@@ -33,6 +35,20 @@ TOOLS = [
                 "required": ["skill"],
             },
         },
+    },
+        {
+        "type": "function",
+        "function": {
+            "name": "get_job_details",
+            "description": "Get the open jobs at one specific company.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "company": {"type": "string", "description": "Company name, e.g. Acme"}
+                },
+                "required": ["company"],
+            },
+        },
     }
 ]
 
@@ -40,42 +56,40 @@ TOOLS = [
 def run(question):
     messages = [{"role": "user", "content": question}]
 
-    first = client.chat.completions.create(
-        model=MODEL, messages=messages, tools=TOOLS, max_tokens=1000
-    )
-    msg = first.choices[0].message
+    for step in range(5):
+        response = client.chat.completions.create(
+            model=MODEL, messages=messages, tools=TOOLS, max_tokens=1000
+        )
+        msg = response.choices[0].message
 
-    if not msg.tool_calls:
-        print(msg.content)
-        return
+        if not msg.tool_calls:
+            print(msg.content)
+            return
 
-    messages.append(
-        {
-            "role": "assistant",
-            "content": msg.content or "",
-            "tool_calls": [
-                {
-                    "id": tc.id,
-                    "type": "function",
-                    "function": {"name": tc.function.name, "arguments": tc.function.arguments},
-                }
-                for tc in msg.tool_calls
-            ],
-        }
-    )
-
-    for tc in msg.tool_calls:
-        args = json.loads(tc.function.arguments)
-        print(f"[tool call] {tc.function.name}({args})")
-        result = FUNCTIONS[tc.function.name](**args)
         messages.append(
-            {"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)}
+            {
+                "role": "assistant",
+                "content": msg.content or "",
+                "tool_calls": [
+                    {
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {"name": tc.function.name, "arguments": tc.function.arguments},
+                    }
+                    for tc in msg.tool_calls
+                ],
+            }
         )
 
-    final = client.chat.completions.create(
-        model=MODEL, messages=messages, tools=TOOLS, max_tokens=1000
-    )
-    print(final.choices[0].message.content)
+        for tc in msg.tool_calls:
+            args = json.loads(tc.function.arguments)
+            print(f"[tool call] {tc.function.name}({args})")
+            result = FUNCTIONS[tc.function.name](**args)
+            messages.append(
+                {"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)}
+            )
+
+    print("Stopped: too many steps.")
 
 
 if __name__ == "__main__":
