@@ -4,7 +4,7 @@ client = Groq()
 
 stream = client.chat.completions.create(
     model="openai/gpt-oss-20b",
-    messages=[{"role": "user", "content": "Explain RAG in 2 sentences."}],
+    messages=[{"role": "user", "content": "Explain RAG in detail with an example."}],
     max_tokens=1000,
     stream=True,
 )
