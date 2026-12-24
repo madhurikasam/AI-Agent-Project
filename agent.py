@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 from groq import Groq, BadRequestError
 from job_tracker import list_jobs, add_job, update_status, STATUSES
+from dotenv import load_dotenv
+load_dotenv()
 
 client = Groq()
 MODEL = "openai/gpt-oss-20b"

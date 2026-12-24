@@ -3,6 +3,8 @@ import time
 from datetime import datetime
 from groq import Groq
 from pydantic import BaseModel, ValidationError
+from dotenv import load_dotenv
+load_dotenv()
 
 client = Groq()
 MODEL = "openai/gpt-oss-20b"

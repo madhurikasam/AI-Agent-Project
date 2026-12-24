@@ -1,6 +1,8 @@
 import sys
 import time
 from groq import Groq, RateLimitError, APIConnectionError, APIStatusError
+from dotenv import load_dotenv
+load_dotenv()
 
 client = Groq(max_retries=0, timeout=30)
 

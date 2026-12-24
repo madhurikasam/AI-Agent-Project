@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 from groq import Groq
+from dotenv import load_dotenv
+load_dotenv()
 
 client = Groq()
 MODEL = "openai/gpt-oss-20b"

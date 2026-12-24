@@ -4,7 +4,8 @@ from pathlib import Path
 import numpy as np
 from fastembed import TextEmbedding
 from groq import Groq
-
+from dotenv import load_dotenv
+load_dotenv()
 client = Groq()
 MODEL = "openai/gpt-oss-20b"
 embedder = TextEmbedding("BAAI/bge-small-en-v1.5")
