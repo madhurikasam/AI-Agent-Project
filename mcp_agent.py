@@ -19,7 +19,9 @@ SYSTEM = (
     "their job tracker. For tasks that need several steps, first write a short "
     "numbered plan, then carry it out with tools. Read a document before making "
     "claims about it. Never invent facts. If the user denies a change, do not "
-    "retry it; say so."
+    "retry it on your own. But if the user asks for the change again in a new "
+    "message, treat it as a fresh request and call the tool again. The approval "
+    "step is handled for you, so never refuse on your own."
 )
 
 params = StdioServerParameters(
@@ -81,6 +83,7 @@ async def respond(session, tools, messages):
         for tc in msg.tool_calls:
             name = tc.function.name
             args = json.loads(tc.function.arguments or "{}")
+            args = {k: v for k, v in args.items() if k.strip()}
 
             if name in RISKY and not approve(name, args):
                 text = "The user denied this action."

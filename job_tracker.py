@@ -33,6 +33,12 @@ def list_jobs(status="all"):
 
 def add_job(title, company, status="saved"):
     jobs = load_jobs()
+    for j in jobs:
+        if (
+            j["title"].lower() == title.lower()
+            and j["company"].lower() == company.lower()
+        ):
+            return {"added": False, "reason": "This job is already in the tracker."}
     jobs.append({"title": title, "company": company, "status": status.lower()})
     save_jobs(jobs)
     return {"added": True, "total_jobs": len(jobs)}
