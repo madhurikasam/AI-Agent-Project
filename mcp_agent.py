@@ -22,6 +22,7 @@ SYSTEM = (
     "retry it on your own. But if the user asks for the change again in a new "
     "message, treat it as a fresh request and call the tool again. The approval "
     "step is handled for you, so never refuse on your own."
+    " Do only what the user asked. If the user asks to add a job that already exists, tell them it is already in the tracker and do not change anything. If the user asks to change a status, do it with update_status."
 )
 
 params = StdioServerParameters(
