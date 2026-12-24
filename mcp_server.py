@@ -55,6 +55,10 @@ def update_status(company: str, status: str) -> dict:
     """Update the status of jobs at a company."""
     return _update_status(company, status)
 
+@mcp.tool()
+def count_jobs() -> dict:
+    """Count how many jobs are in the tracker."""
+    return {"total": len(_list_jobs("all"))}
 
 if __name__ == "__main__":
     import sys
