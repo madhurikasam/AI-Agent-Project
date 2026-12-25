@@ -3,8 +3,11 @@
 Learning to build AI agents, week by week, using Python and the Groq API.
 
 ## Setup
-pip install groq pydantic fastembed numpy
-$env:GROQ_API_KEY="your-key"
+1. Install: `pip install groq pydantic fastembed numpy python-dotenv mcp`
+2. Create a `.env` file in the project folder containing: `GROQ_API_KEY=your-key`
+3. Put your own `.txt` files (resume, job descriptions) in a `docs` folder.
+
+The `.env` file, `docs/` and `jobs.json` are in `.gitignore`, so personal data stays off GitHub.
 
 ## Week 1: API basics
 - `ask.py`: first LLM API call
@@ -47,3 +50,21 @@ Findings:
 - `agent.py`: job-search agent that plans, reads documents, manages the tracker, and asks for approval before making changes
 
 Run: `python agent.py`
+
+## Week 8: MCP
+- `mcp_server.py`: document and job tools exposed as an MCP server
+- `mcp_test.py`: client that connects to the server and lists its tools
+- `mcp_agent.py`: agent that discovers its tools from the server and asks for approval before changes
+
+Run: `python mcp_agent.py`
+
+Finding: adding a tool to the server made it available to the agent with no change to the agent's code.
+
+## Week 9: Evals
+- `evals.py`: automated test suite for the job agent. Each case checks which tools were called, whether the data is correct afterwards, and whether the answer contains the key facts. Cases run repeatedly at temperature 0 and results are averaged.
+
+Latest result: 16/16 runs passed on 8 test cases.
+
+Run: `python evals.py`
+
+Finding: an early version scored 6/8 because the agent asked for confirmation in text instead of calling its tools. The evals caught it, and a one-sentence prompt change fixed it.
