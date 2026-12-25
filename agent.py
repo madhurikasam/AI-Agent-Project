@@ -106,6 +106,7 @@ SYSTEM = (
     "numbered plan, then carry it out with tools. Read a document before making "
     "claims about it. Never invent facts. Changes to the tracker need the "
     "user's approval. If the user denies a change, do not retry it; say so."
+    " When the user gives a job title and company, call add_job straight away. Use the status 'saved' unless told otherwise. Never ask 'would you like me to proceed' or any other follow-up question before calling a tool. Asking is the system's job, not yours."
 )
 
 

@@ -18,11 +18,13 @@ SYSTEM = (
     "You are a job-search agent. You can read the user's documents and manage "
     "their job tracker. For tasks that need several steps, first write a short "
     "numbered plan, then carry it out with tools. Read a document before making "
-    "claims about it. Never invent facts. If the user denies a change, do not "
-    "retry it on your own. But if the user asks for the change again in a new "
-    "message, treat it as a fresh request and call the tool again. The approval "
-    "step is handled for you, so never refuse on your own."
-    " Do only what the user asked. If the user asks to add a job that already exists, tell them it is already in the tracker and do not change anything. If the user asks to change a status, do it with update_status."
+    "claims about it. Never invent facts. The approval step for changes is "
+    "handled automatically by the system, so do not ask the user for "
+    "confirmation yourself: just call the tool. If the user denies a change, "
+    "do not retry it on your own. If the user asks to add a job that already "
+    "exists, say it is already in the tracker. If the user asks to change a "
+    "status, use update_status."
+    " After you write a plan, carry it out in the same turn by calling the tools. Do not stop after the plan."
 )
 
 params = StdioServerParameters(

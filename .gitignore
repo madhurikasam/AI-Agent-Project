@@ -3,3 +3,5 @@
 __pycache__/git
 jobs.json
 docs/
+test_jobs.json
+eval_results.json
