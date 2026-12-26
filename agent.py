@@ -3,6 +3,9 @@ from pathlib import Path
 from groq import Groq, BadRequestError
 from job_tracker import list_jobs, add_job, update_status, STATUSES
 from dotenv import load_dotenv
+import time
+from tracing import Trace
+
 load_dotenv()
 
 client = Groq()
@@ -118,15 +121,27 @@ def approve(name, args):
 
 # ---------- The agent loop ----------
 def respond(messages):
+    question = messages[-1]["content"]
+    trace = Trace(question)
+
     for step in range(8):
+        t0 = time.time()
         response = client.chat.completions.create(
             model=MODEL, messages=messages, tools=TOOLS, max_tokens=1500
         )
         msg = response.choices[0].message
+        trace.tokens += response.usage.total_tokens
+        trace.add(
+            "model_call",
+            time.time() - t0,
+            tokens=response.usage.total_tokens,
+            tools_requested=[tc.function.name for tc in (msg.tool_calls or [])],
+        )
 
         if not msg.tool_calls:
             print("\nAgent:", msg.content)
             messages.append({"role": "assistant", "content": msg.content or ""})
+            trace.finish(msg.content)
             return
 
         if msg.content:
@@ -150,18 +165,29 @@ def respond(messages):
         for tc in msg.tool_calls:
             name = tc.function.name
             args = json.loads(tc.function.arguments or "{}")
+            args = {k: v for k, v in args.items() if k.strip()}
 
             if name in RISKY and not approve(name, args):
                 result = {"error": "The user denied this action."}
+                trace.add("tool_denied", name=name, args=args)
             else:
                 print(f"  [tool] {name}({args})")
+                t1 = time.time()
                 result = FUNCTIONS[name](**args)
+                trace.add(
+                    "tool_call",
+                    time.time() - t1,
+                    name=name,
+                    args=args,
+                    result=str(result)[:100],
+                )
 
             messages.append(
                 {"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)}
             )
 
     print("\nAgent: Stopped, too many steps.")
+    trace.finish("(stopped: too many steps)")
 
 
 # ---------- The chat ----------
