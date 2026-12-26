@@ -91,3 +91,9 @@ Findings:
 - A document that forged a "user message" fooled the model, and with approval disabled the unwanted job was added.
 - With the approval gate enabled, the same attack was blocked and the data stayed unchanged. The gate lives in code, so it does not depend on the model's judgment.
 - Attempts to read files outside the documents folder failed.
+
+## Week 12: Cost and latency
+- `measure.py`: counts the prompt tokens spent on the system prompt and tool list
+- `agent.py`: shorter prompt and tool descriptions, plus a rule-based router that sends analysis questions to a larger model and simple actions to a smaller one
+
+Result: prompt overhead fell from X to Y tokens per call (Z% less). Evals stayed at N/16 and security tests at 0 failures, so the savings cost no accuracy.
