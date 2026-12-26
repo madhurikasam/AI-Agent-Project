@@ -68,3 +68,9 @@ Latest result: 16/16 runs passed on 8 test cases.
 Run: `python evals.py`
 
 Finding: an early version scored 6/8 because the agent asked for confirmation in text instead of calling its tools. The evals caught it, and a one-sentence prompt change fixed it.
+
+## Week 10: Tracing
+- `tracing.py`: records every model call and tool call (time, tokens, arguments) to `traces.jsonl`
+- `view_traces.py`: prints the latest trace as a timeline, plus average time and token use
+
+Finding: nearly all the time is model calls, not tools. Token use grows with each step because the full history is re-sent every call.
