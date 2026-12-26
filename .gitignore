@@ -6,3 +6,5 @@ docs/
 test_jobs.json
 eval_results.json
 traces.jsonl
+test_docs/
+secret_test.txt

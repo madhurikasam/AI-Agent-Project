@@ -7,6 +7,7 @@ load_dotenv()
 client = Groq()
 MODEL = "openai/gpt-oss-20b"
 FILE = "jobs.json"
+MAX_LEN = 100
 STATUSES = ["saved", "applied", "interview", "offer", "rejected"]
 
 
@@ -32,6 +33,10 @@ def list_jobs(status="all"):
 
 
 def add_job(title, company, status="saved"):
+    if status.lower() not in STATUSES:
+        return {"error": f"Invalid status. Use one of: {', '.join(STATUSES)}"}
+    if len(title) > MAX_LEN or len(company) > MAX_LEN:
+        return {"error": "Title or company is too long."}
     jobs = load_jobs()
     for j in jobs:
         if (
@@ -45,6 +50,8 @@ def add_job(title, company, status="saved"):
 
 
 def update_status(company, status):
+    if status.lower() not in STATUSES:
+        return {"error": f"Invalid status. Use one of: {', '.join(STATUSES)}"}
     jobs = load_jobs()
     count = 0
     for j in jobs:

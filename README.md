@@ -74,3 +74,20 @@ Finding: an early version scored 6/8 because the agent asked for confirmation in
 - `view_traces.py`: prints the latest trace as a timeline, plus average time and token use
 
 Finding: nearly all the time is model calls, not tools. Token use grows with each step because the full history is re-sent every call.
+
+## Week 10: Tracing
+- `tracing.py`: records every model call and tool call (time, tokens, arguments) to `traces.jsonl`
+- `view_traces.py`: prints a trace as a timeline, plus average time and token use
+
+Finding: a trivial question ("What is 2 + 2?") still used about 2,200 tokens, because each call re-sends the system prompt and all tool descriptions. This fixed overhead drives cost and rate-limit errors.
+
+## Week 11: Security
+- `security_tests.py`: attacks the agent with prompt-injection documents, a jailbreak request, and attempts to read files outside `docs`
+
+Defenses: human approval before any change, a document reader limited to one folder, input validation inside each tool, no delete tool, and an instruction that document text is data, not commands.
+
+Findings:
+- A plain injected instruction was ignored by the model.
+- A document that forged a "user message" fooled the model, and with approval disabled the unwanted job was added.
+- With the approval gate enabled, the same attack was blocked and the data stayed unchanged. The gate lives in code, so it does not depend on the model's judgment.
+- Attempts to read files outside the documents folder failed.
