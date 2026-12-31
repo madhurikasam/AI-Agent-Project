@@ -4,6 +4,8 @@ Learning to build AI agents, week by week, using Python and the Groq API.
 
 ![App screenshot](screenshots/app.png)
 
+**Live demo:** https://your-app.onrender.com (password on request)
+
 ## Setup
 1. Install: `pip install groq pydantic fastembed numpy python-dotenv mcp`
 2. Create a `.env` file in the project folder containing: `GROQ_API_KEY=your-key`
@@ -119,3 +121,9 @@ Run (two terminals):
 - `streamlit run app.py`
 
 Design note: the terminal approval prompt became a two-step API. The server stores the pending action itself, so the browser can only answer yes or no and cannot choose what runs.
+
+## Week 14: Deployment
+- `Dockerfile`: runs the API privately and the Streamlit page publicly in one container
+- `demo_docs/`: fake resume and job description used in the public demo
+
+Notes: the API is not exposed publicly, the demo has a password, per-visitor and daily message caps protect the free-tier allowance, and secrets are passed as environment variables, never stored in the image or the repo. The free tier sleeps when idle, so the first visit may take about a minute, and the demo tracker resets on restart.
