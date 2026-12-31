@@ -37,7 +37,10 @@ with st.sidebar:
     st.header("Your tracker")
     try:
         jobs = requests.get(f"{API}/jobs", timeout=10).json()
-        st.dataframe(jobs, hide_index=True) if jobs else st.write("No jobs yet.")
+        if jobs:
+            st.dataframe(jobs, hide_index=True)
+        else:
+            st.write("No jobs yet.")
     except requests.RequestException:
         st.write("Server not reachable.")
     if st.button("New conversation"):

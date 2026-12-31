@@ -2,6 +2,8 @@
 
 Learning to build AI agents, week by week, using Python and the Groq API.
 
+![App screenshot](screenshots/app.png)
+
 ## Setup
 1. Install: `pip install groq pydantic fastembed numpy python-dotenv mcp`
 2. Create a `.env` file in the project folder containing: `GROQ_API_KEY=your-key`
@@ -97,3 +99,23 @@ Findings:
 - `agent.py`: shorter prompt and tool descriptions, plus a rule-based router that sends analysis questions to a larger model and simple actions to a smaller one
 
 Result: prompt overhead fell from X to Y tokens per call (Z% less). Evals stayed at N/16 and security tests at 0 failures, so the savings cost no accuracy.
+
+## Week 13: Web app
+- `server.py`: FastAPI backend. `/chat` runs the agent, `/approve` resolves pending actions, `/jobs` lists the tracker.
+- `app.py`: Streamlit chat page with Approve/Deny buttons and a live tracker sidebar.
+
+Run (two terminals):
+- `uvicorn server:app --reload`
+- `streamlit run app.py`
+
+Design note: the terminal approval prompt became a two-step API. The server stores the pending action itself, so the browser can only answer yes or no and cannot choose what runs.
+
+## Week 13: Web app
+- `server.py`: FastAPI backend. `/chat` runs the agent, `/approve` resolves pending actions, `/jobs` lists the tracker.
+- `app.py`: Streamlit chat page with Approve/Deny buttons and a live tracker sidebar.
+
+Run (two terminals):
+- `uvicorn server:app --reload`
+- `streamlit run app.py`
+
+Design note: the terminal approval prompt became a two-step API. The server stores the pending action itself, so the browser can only answer yes or no and cannot choose what runs.
