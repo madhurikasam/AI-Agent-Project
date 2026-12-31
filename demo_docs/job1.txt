@@ -1,0 +1,3 @@
+Junior AI Engineer at Example Corp
+Requirements: Python, REST APIs, SQL, Git. Nice to have: Docker, FastAPI, cloud basics.
+Responsibilities: build and test LLM-powered features, write evals, work with a small team.sssss

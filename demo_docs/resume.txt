@@ -1,0 +1,6 @@
+Alex Demo
+Software Developer, 3 years of experience
+Skills: Python, SQL, REST APIs, Git, Docker
+Experience: Built internal tools in Python that automated reporting.
+Project: Chat assistant using LLM tool use and retrieval.
+Education: B.Tech in Information Technology

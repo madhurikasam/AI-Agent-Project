@@ -1,15 +1,37 @@
+import os
+
 import requests
 import streamlit as st
 
-API = "http://127.0.0.1:8000"
+API = os.getenv("API_URL", "http://127.0.0.1:8000")
+PASSWORD = os.getenv("APP_PASSWORD")
+MAX_MESSAGES = int(os.getenv("MAX_MESSAGES", "15"))
+DAILY_CAP = int(os.getenv("DAILY_CAP", "60"))
 
 st.set_page_config(page_title="Job Search Agent", page_icon="🧭")
 st.title("Job Search Agent")
+
+
+@st.cache_resource
+def shared_usage():
+    return {"count": 0}
+
+
+if PASSWORD and not st.session_state.get("ok"):
+    entered = st.text_input("Access password", type="password")
+    if entered:
+        if entered == PASSWORD:
+            st.session_state.ok = True
+            st.rerun()
+        else:
+            st.error("Wrong password.")
+    st.stop()
 
 if "session_id" not in st.session_state:
     st.session_state.session_id = None
     st.session_state.history = []
     st.session_state.pending = None
+    st.session_state.sent = 0
 
 
 def call(path, payload):
@@ -71,10 +93,16 @@ if pending:
 else:
     prompt = st.chat_input("Ask about your jobs or documents")
     if prompt:
-        st.session_state.history.append(("user", prompt))
-        with st.spinner("Thinking..."):
-            data = call("/chat", {"session_id": st.session_state.session_id,
-                                  "message": prompt})
-        if data:
-            handle(data)
-        st.rerun()
+        usage = shared_usage()
+        if st.session_state.sent >= MAX_MESSAGES or usage["count"] >= DAILY_CAP:
+            st.error("Demo limit reached. Please try again later.")
+        else:
+            st.session_state.sent += 1
+            usage["count"] += 1
+            st.session_state.history.append(("user", prompt))
+            with st.spinner("Thinking..."):
+                data = call("/chat", {"session_id": st.session_state.session_id,
+                                      "message": prompt})
+            if data:
+                handle(data)
+            st.rerun()

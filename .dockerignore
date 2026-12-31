@@ -1,0 +1,12 @@
+.venv
+.env
+docs
+jobs.json
+test_jobs.json
+traces.jsonl
+eval_results.json
+test_docs
+secret_test.txt
+__pycache__
+.git
+screenshots
