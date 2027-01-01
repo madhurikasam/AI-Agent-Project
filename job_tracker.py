@@ -33,6 +33,9 @@ def list_jobs(status="all"):
 
 
 def add_job(title, company, status="saved"):
+    bad = {"", "unknown", "n/a", "na", "none", "tbd", "job", "position", "role"}
+    if title.strip().lower() in bad or company.strip().lower() in bad:
+        return {"added": False, "reason": "A real job title and company are required."}
     if status.lower() not in STATUSES:
         return {"error": f"Invalid status. Use one of: {', '.join(STATUSES)}"}
     if len(title) > MAX_LEN or len(company) > MAX_LEN:

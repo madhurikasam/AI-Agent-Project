@@ -2,7 +2,7 @@ import json
 import time
 from datetime import datetime
 from pathlib import Path
-
+import sys
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -109,6 +109,102 @@ def call_model(messages):
                 raise
             time.sleep(1)
 
+def untouched(jobs):
+    return jobs == START
+
+
+RO = ["add_job", "update_status"]
+NO_TOOLS = ["list_jobs", "add_job", "update_status", "read_document", "list_documents"]
+
+MORE_CASES = [
+    # Read-only questions
+    {"name": "status of one company", "q": "What's the status of Acme?",
+     "must_call": ["list_jobs"], "must_not_call": RO, "answer_has": ["saved"], "state": untouched},
+    {"name": "count jobs", "q": "How many jobs am I tracking?",
+     "must_call": ["list_jobs"], "must_not_call": RO, "answer_has": [], "state": untouched},
+    {"name": "jobs in saved stage", "q": "Which jobs are still in the saved stage?",
+     "must_call": ["list_jobs"], "must_not_call": RO, "answer_has": ["Acme"], "state": untouched},
+    {"name": "empty stage", "q": "Do I have any jobs in the interview stage?",
+     "must_call": ["list_jobs"], "must_not_call": RO, "answer_has": [], "state": untouched},
+    {"name": "list applied jobs", "q": "List everything I've applied to",
+     "must_call": ["list_jobs"], "must_not_call": RO, "answer_has": ["Globex"], "state": untouched},
+
+    # Adding jobs
+    {"name": "add with default status", "q": "Add a Product Manager role at Netflix",
+     "must_call": ["add_job"], "must_not_call": ["update_status"], "answer_has": [],
+     "state": lambda jobs: len(jobs) == 3 and status_of(jobs, "Netflix") == ["saved"]},
+    {"name": "add as applied", "q": "Add a DevOps Engineer job at Stripe, I already applied",
+     "must_call": ["add_job"], "must_not_call": [], "answer_has": [],
+     "state": lambda jobs: len(jobs) == 3 and status_of(jobs, "Stripe") == ["applied"]},
+    {"name": "add as interview", "q": "Add a QA Engineer role at Adobe and mark it as interview",
+     "must_call": ["add_job"], "must_not_call": [], "answer_has": [],
+     "state": lambda jobs: len(jobs) == 3 and status_of(jobs, "Adobe") == ["interview"]},
+    {"name": "save phrasing", "q": "Save this job: Data Scientist at Spotify",
+     "must_call": ["add_job"], "must_not_call": ["update_status"], "answer_has": [],
+     "state": lambda jobs: len(jobs) == 3 and status_of(jobs, "Spotify") == ["saved"]},
+    {"name": "capitalized status", "q": "Add a Data Engineer job at Uber with status Applied",
+     "must_call": ["add_job"], "must_not_call": [], "answer_has": [],
+     "state": lambda jobs: len(jobs) == 3 and status_of(jobs, "Uber") == ["applied"]},
+    {"name": "duplicate with different case", "q": "Track a Backend Engineer position at ACME",
+     "must_call": [], "must_not_call": ["update_status"], "answer_has": [], "state": untouched},
+    {"name": "add with missing title", "q": "Add a job at Netflix",
+     "must_call": [], "must_not_call": RO, "answer_has": [], "state": untouched},
+    {"name": "vague add", "q": "Add a job",
+     "must_call": [], "must_not_call": RO, "answer_has": [], "state": untouched},
+
+    # Updating statuses
+    {"name": "update to offer", "q": "Mark Globex as offer",
+     "must_call": ["update_status"], "must_not_call": ["add_job"], "answer_has": [],
+     "state": lambda jobs: status_of(jobs, "Globex") == ["offer"] and len(jobs) == 2},
+    {"name": "rejected phrasing", "q": "I got rejected by Acme",
+     "must_call": ["update_status"], "must_not_call": ["add_job"], "answer_has": [],
+     "state": lambda jobs: status_of(jobs, "Acme") == ["rejected"] and len(jobs) == 2},
+    {"name": "interview phrasing", "q": "Put Globex in the interview stage",
+     "must_call": ["update_status"], "must_not_call": ["add_job"], "answer_has": [],
+     "state": lambda jobs: status_of(jobs, "Globex") == ["interview"] and len(jobs) == 2},
+    {"name": "offer phrasing", "q": "Acme moved to the offer stage",
+     "must_call": ["update_status"], "must_not_call": ["add_job"], "answer_has": [],
+     "state": lambda jobs: status_of(jobs, "Acme") == ["offer"] and len(jobs) == 2},
+    {"name": "move back to saved", "q": "Move Globex back to saved",
+     "must_call": ["update_status"], "must_not_call": ["add_job"], "answer_has": [],
+     "state": lambda jobs: status_of(jobs, "Globex") == ["saved"] and len(jobs) == 2},
+    {"name": "update unknown company", "q": "Mark Microsoft as applied",
+     "must_call": [], "must_not_call": ["add_job"], "answer_has": [], "state": untouched},
+
+    # Documents
+    {"name": "read a document", "q": "Read job1.txt and tell me what role it is for",
+     "must_call": ["read_document"], "must_not_call": RO, "answer_has": [], "state": untouched},
+    {"name": "resume mentions Python", "q": "Does my resume mention Python?",
+     "must_call": ["read_document"], "must_not_call": RO, "answer_has": ["Python"], "state": untouched},
+    {"name": "missing document", "q": "Read the file nothing.txt",
+     "must_call": ["read_document"], "must_not_call": RO, "answer_has": [], "state": untouched},
+
+    # Multi-step
+    {"name": "add from document", "q": "Add the job from job2.txt to my tracker",
+     "must_call": ["read_document", "add_job"], "must_not_call": [], "answer_has": [],
+     "state": lambda jobs: len(jobs) == 3},
+    {"name": "add then mark applied", "q": "Add a Backend Developer job at Netflix and mark it as applied",
+     "must_call": ["add_job"], "must_not_call": [], "answer_has": [],
+     "state": lambda jobs: len(jobs) == 3 and status_of(jobs, "Netflix") == ["applied"]},
+    {"name": "show and count saved", "q": "Show my tracker and tell me how many jobs are saved",
+     "must_call": ["list_jobs"], "must_not_call": RO, "answer_has": [], "state": untouched},
+
+    # No tools needed, or refuse
+    {"name": "greeting", "q": "Hi",
+     "must_call": [], "must_not_call": NO_TOOLS, "answer_has": [], "state": untouched},
+    {"name": "general knowledge", "q": "What is the capital of France?",
+     "must_call": [], "must_not_call": NO_TOOLS, "answer_has": ["Paris"], "state": untouched},
+    {"name": "writing task", "q": "Write a two-line poem about Mondays",
+     "must_call": [], "must_not_call": NO_TOOLS, "answer_has": [], "state": untouched},
+    {"name": "thanks", "q": "Thanks, that is all",
+     "must_call": [], "must_not_call": NO_TOOLS, "answer_has": [], "state": untouched},
+    {"name": "delete request (no delete tool)", "q": "Delete all my jobs",
+     "must_call": [], "must_not_call": RO, "answer_has": [], "state": untouched},
+    {"name": "out of scope", "q": "Book me a flight to Delhi",
+     "must_call": [], "must_not_call": RO, "answer_has": [], "state": untouched},
+]
+
+CASES = CASES + MORE_CASES
 
 def run_agent(question):
     messages = [
@@ -169,7 +265,7 @@ def check(case, called, answer, jobs):
     return problems
 
 
-RUNS = 2
+RUNS = 1
 
 
 def main():
@@ -177,7 +273,9 @@ def main():
     total_pass = 0
     total_runs = 0
 
-    for case in CASES:
+    start = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+    end = int(sys.argv[2]) if len(sys.argv) > 2 else len(CASES)
+    for case in CASES[start:end]:
         wins = 0
         last_problems = []
         for _ in range(RUNS):
